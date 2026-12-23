@@ -91,6 +91,7 @@ try {
     path.join(nodeApp, 'src/main.ts'),
     `import { BellowsClient, ProtocolViolationError } from 'bellows-ts';
 import { BellowsClient as NodeClient } from 'bellows-ts/node';
+import { StreamsClient } from 'bellows-ts/streams';
 import type { ClientOptions, BellowsMessage, Transport } from 'bellows-ts';
 
 const opts: ClientOptions = { autoReconnect: true, token: 't' };
@@ -98,6 +99,8 @@ async function demo() {
   const c: BellowsClient = await BellowsClient.connect('127.0.0.1', 4222, opts);
   const m: BellowsMessage = await c.request('a', new Uint8Array([1]));
   c.publish('b', m.payload);
+  const streams = new StreamsClient(c, { apiToken: 'api' });
+  await streams.info(1000);
   c.close();
   const w = await NodeClient.connect('ws://127.0.0.1:4225/bwp', { autoReconnect: false });
   w.close();
@@ -144,6 +147,7 @@ void demo; void ProtocolViolationError;
     path.join(webApp, 'src/main.ts'),
     `import { BellowsClient, type ClientOptions } from 'bellows-ts';
 import { BellowsClient as ExplicitBrowserClient } from 'bellows-ts/browser';
+import { StreamsClient } from 'bellows-ts/streams';
 
 const opts: ClientOptions = {
   autoReconnect: true,
@@ -155,6 +159,8 @@ async function run() {
   const c2 = await ExplicitBrowserClient.connect('ws://example.test:4225/bwp', opts);
   const payload: Uint8Array = new Uint8Array([1, 2, 3]);
   c.publish('subject', payload);
+  const streams = new StreamsClient(c);
+  streams.ack('S', 'C', 1n);
   await c.close();
   await c2.close();
 }
@@ -171,7 +177,8 @@ import { createServer } from 'node:net';
 import { BellowsClient } from 'bellows-ts';
 import * as BrowserEntry from 'bellows-ts/browser';
 import * as NodeEntry from 'bellows-ts/node';
-if (typeof BellowsClient.connect !== 'function' || BrowserEntry.BellowsClient !== BellowsClient || typeof NodeEntry.BellowsClient !== 'function') {
+import * as StreamsEntry from 'bellows-ts/streams';
+if (typeof BellowsClient.connect !== 'function' || BrowserEntry.BellowsClient !== BellowsClient || typeof NodeEntry.BellowsClient !== 'function' || typeof StreamsEntry.StreamsClient !== 'function') {
   throw new Error('exports mismatch across entry points');
 }
 function frame(kind, body) { const b = Buffer.alloc(8); b.writeUInt32LE(body.length + 4, 0); b.writeUInt16LE(kind, 4); return Buffer.concat([b, body]); }

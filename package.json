@@ -26,6 +26,10 @@
       "types": "./dist/node.d.ts",
       "default": "./dist/node.js"
     },
+    "./streams": {
+      "types": "./dist/streams.d.ts",
+      "default": "./dist/streams.js"
+    },
     "./package.json": "./package.json"
   },
   "engines": {
