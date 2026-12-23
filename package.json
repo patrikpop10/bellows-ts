@@ -1,0 +1,39 @@
+{
+  "name": "bellows-ts",
+  "version": "0.1.0",
+  "description": "TypeScript client for Bellows — the NATS-comparable messaging broker — over BWP, its compact binary wire protocol with per-connection subject aliasing.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "engines": {
+    "node": ">=20",
+    "bun": ">=1.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:bun": "bun test"
+  },
+  "keywords": [
+    "bellows",
+    "messaging",
+    "nats",
+    "pubsub",
+    "message-bus",
+    "bwp"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.0.0"
+  }
+}
