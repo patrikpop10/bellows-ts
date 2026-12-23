@@ -484,6 +484,44 @@ describe('auto-reconnect + subscription replay', () => {
     });
   });
 
+  it('early transport error before open() resolves rejects cleanly with ZERO unhandledRejection events', async () => {
+    // Reproduces CI live-ws failure mode: socket emits ECONNREFUSED and rejects open() after a short delay,
+    // while client onError already rejected the handshake deferred during that window.
+    const unhandled: unknown[] = [];
+    const proc = process as unknown as {
+      on(ev: string, fn: (e: unknown) => void): void;
+      off(ev: string, fn: (e: unknown) => void): void;
+    };
+    const onU = (e: unknown): void => { unhandled.push(e); };
+    proc.on('unhandledRejection', onU);
+    try {
+      let rejectedErr: unknown = null;
+      const factory = (handlers: import('../src/transport.js').TransportHandlers) => ({
+        open: () =>
+          new Promise<void>((_resolve, reject) => {
+            // Error arrives at 5 ms (client rejects dial/handshake waiter early) and open() rejects at 25 ms.
+            setTimeout(() => handlers.onError(new Error('connect ECONNREFUSED 127.0.0.1:1')), 5);
+            setTimeout(() => reject(new Error('connect ECONNREFUSED 127.0.0.1:1')), 25);
+          }),
+        write() {},
+        close() {},
+        abort() {},
+      });
+
+      const p = BellowsClient.connect('127.0.0.1', 1, {
+        transportFactory: factory,
+        autoReconnect: true, // background reconnects amplify the race window
+        connectTimeoutMs: 500,
+      });
+      p.catch((e: unknown) => { rejectedErr = e; });
+      await sleep(150);
+      expect(rejectedErr).toBeTruthy();
+      expect(unhandled.length).toBe(0);
+    } finally {
+      proc.off('unhandledRejection', onU);
+    }
+  });
+
   it('sends UNSUB(sid, 0) on request timeout so server inbox sub does not linger', async () => {
     await withBroker(async (b) => {
       const client = await BellowsClient.connect('127.0.0.1', b.port);

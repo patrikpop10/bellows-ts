@@ -41,7 +41,8 @@ jobs:
       - run: npm install
       - run: npm run typecheck
       - run: npm test
-      - name: Node 20 default entry loads & TCP connects; WS requires webSocketFactory on Node 20
+      - run: npm run build
+      - name: "Node 20 default entry loads from built dist (explicit build — npm prepare may be script-gated)"
         run: node -e "import('bellows-ts').then(m => { if (typeof m.BellowsClient.connect !== 'function') process.exit(1); console.log('node20 import ok'); })"
 
   package-compat:

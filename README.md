@@ -26,6 +26,11 @@ subject is `REG`'d, publishing is a 12-byte fixed prefix + payload).
 
 ## Install / import paths
 
+- From GitHub as an npm git dependency (`ab77add` and later are on `main`): `npm install github:patrikpop10/bellows-ts`
+  — `prepare` builds `dist`. Note npm 12 script gating (`allowScripts`) can block `prepare` unless approved.
+- From a clone (`npm install && npm run build && npm pack`) or a `file:vendor/bellows-ts-0.2.0.tgz` packed tarball
+  (this is what `bellows-draw` vendors).
+
 - `import { BellowsClient } from 'bellows-ts'` — package `exports` picks `browser.js` in browser
   bundlers (Vite/webpack `browser` condition) and `index.js` in Node/Bun (`node` / default condition).
 - `import { BellowsClient } from 'bellows-ts/browser'` — explicit browser-only entry (module graph has
@@ -55,9 +60,12 @@ await client.close();
 
 ## Quick start — Browser over WebSocket (no relay)
 
-Start `bell` with its native WebSocket lane enabled:
+Start `bell` with its native WebSocket lane enabled. Native `--ws-port` ships in **`bell` release `v0.2.0`** on
+GitHub Releases — the `install.sh` one-liner installs `v0.2.0` by default (`releases/latest` today), and
+`bell update` upgrades older `0.1.x` installs:
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/patrikpop10/bellows/main/scripts/install.sh | bash
 bell serve --port 4222 --ws-port 4225 --token my-token
 ```
 

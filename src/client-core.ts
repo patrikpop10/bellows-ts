@@ -353,6 +353,12 @@ export class BellowsClient {
     this.serverAliases.clear();
     this.handlers.clear(); // rebuilt from durable `subs` during replay after WELCOME
     const ready = new Deferred<void>();
+    // Mark ready.promise as handled IMMEDIATELY: handleLinkLoss / onCloseFrame can reject it while
+    // openSession is still suspended awaiting t.open() — before `await ready.promise` below attaches
+    // a consumer. Without this pre-attached branch Node fires a spurious unhandledRejection in that
+    // gap (observed in CI live-ws on a background ECONNREFUSED reconnect attempt). The original promise
+    // remains rejected, so `await ready.promise` below still receives and propagates the error.
+    ready.promise.catch(() => {});
     this.dialWaiter = ready;
 
     const t = this.transportFactoryForTarget()({
@@ -789,8 +795,14 @@ export class BellowsClient {
     this.assertOpen();
     const opaque = this.nextOpaque++;
     const d = new Deferred<void>();
+    d.promise.catch(() => {}); // handled; real await below still observes rejection
     this.pingWaiters.set(opaque, d);
-    this.writeRaw(encodeFrame(FrameKinds.PING, encodePingBody(opaque)));
+    try {
+      this.writeRaw(encodeFrame(FrameKinds.PING, encodePingBody(opaque)));
+    } catch (e) {
+      this.pingWaiters.delete(opaque);
+      throw e;
+    }
     const timer = setTimeout(() => {
       if (this.pingWaiters.delete(opaque)) {
         d.reject(new RequestTimeoutError('PING', timeoutMs));
