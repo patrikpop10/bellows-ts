@@ -5,6 +5,10 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -22,6 +26,7 @@
     "test:watch": "vitest",
     "test:bun": "bun test"
   },
+  "prepare": "npm run build",
   "keywords": [
     "bellows",
     "messaging",
