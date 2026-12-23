@@ -1,7 +1,7 @@
 {
   "name": "bellows-ts",
-  "version": "0.1.0",
-  "description": "TypeScript client for Bellows — the NATS-comparable messaging broker — over BWP, its compact binary wire protocol with per-connection subject aliasing.",
+  "version": "0.2.0",
+  "description": "Bellows TypeScript client (BWP over TCP and WebSocket) \u2014 browsers, Node.js \u2265 20, Bun; zero runtime dependencies",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -11,20 +11,36 @@
   ],
   "exports": {
     ".": {
+      "browser": {
+        "types": "./dist/browser.d.ts",
+        "default": "./dist/browser.js"
+      },
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "default": "./dist/browser.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    },
+    "./package.json": "./package.json"
   },
   "engines": {
     "node": ">=20",
     "bun": ">=1.0"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/clean-dts.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:bun": "bun test"
+    "test:bun": "bun test",
+    "test:live": "npm run build && vitest run --config vitest.live.config.ts",
+    "test:browser": "npm run build && playwright test --config playwright.config.mjs",
+    "test:package": "npm run build && node scripts/package-compat-check.mjs"
   },
   "prepare": "npm run build",
   "keywords": [
@@ -37,8 +53,10 @@
   ],
   "license": "MIT",
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.0.0",
     "typescript": "^5.9.0",
+    "vite": "^7.3.8",
     "vitest": "^3.0.0"
   }
 }

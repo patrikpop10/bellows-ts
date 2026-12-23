@@ -192,6 +192,17 @@ describe('close semantics (§8 + publishes-while-down)', () => {
     expect(() => client.publish('orders.created')).toThrow(ConnectionClosedError);
   });
 
+  it('keeps an error listener attached after close (late EPIPE cannot crash the host)', async () => {
+    const server = await startMockServer();
+    const client = await connect(server.port);
+    const sock = (client as unknown as { socket: import('node:net').Socket }).socket;
+    sock.emit('error', new Error('first transport failure'));
+    await client.closed;
+    // EventEmitter.emit('error') throws synchronously when no listener remains.
+    expect(() => sock.emit('error', new Error('late EPIPE after close'))).not.toThrow();
+    await server.close();
+  });
+
   it('voluntary close() resolves `closed` with a normal exit', async () => {
     const server = await startMockServer();
     const client = await connect(server.port);

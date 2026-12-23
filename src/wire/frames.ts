@@ -30,7 +30,7 @@ export function encodeStart(
   user = '',
   password = '',
   protocolVersion = 1,
-): Buffer {
+): Uint8Array {
   const w = new ByteWriter(64);
   w.u8(protocolVersion).u8(0).u16(0).u32(0); // client requests no caps
   w.string(clientId).string(token).string(user).string(password);
@@ -42,7 +42,7 @@ export function encodeStart(
 // per-connection; bindings are immutable for the connection lifetime (§5).
 // ---------------------------------------------------------------------------
 
-export function encodeReg(alias: number, subject: string): Buffer {
+export function encodeReg(alias: number, subject: string): Uint8Array {
   if (alias === 0) {
     throw new ProtocolViolationError('REG with alias 0 (§5)');
   }
@@ -51,7 +51,7 @@ export function encodeReg(alias: number, subject: string): Buffer {
   return w.finish();
 }
 
-export function decodeReg(body: Buffer): { alias: number; subject: string } {
+export function decodeReg(body: Uint8Array): { alias: number; subject: string } {
   const r = new ByteReader(body);
   const alias = r.u32();
   const subject = r.string();
@@ -74,7 +74,7 @@ function writeInline(w: ByteWriter, r: Ref): void {
   if (r.mode === RefMode.Inline) w.string(r.subject);
 }
 
-export function encodeSub(sid: number, subject: Ref, queue?: Ref): Buffer {
+export function encodeSub(sid: number, subject: Ref, queue?: Ref): Uint8Array {
   const q: Ref = queue ?? { mode: RefMode.None };
   const w = new ByteWriter(48);
   w.u32(sid);
@@ -91,7 +91,7 @@ export function encodeSub(sid: number, subject: Ref, queue?: Ref): Buffer {
 // UNSUB (client→server): u32 sid, u32 maxMsgs. 0 = remove immediately (§6).
 // ---------------------------------------------------------------------------
 
-export function encodeUnsub(sid: number, maxMsgs = 0): Buffer {
+export function encodeUnsub(sid: number, maxMsgs = 0): Uint8Array {
   const w = new ByteWriter(8);
   w.u32(sid).u32(maxMsgs);
   return w.finish();
@@ -107,7 +107,7 @@ export function encodePub(
   subject: Ref,
   payload: Uint8Array,
   reply?: Ref,
-): Buffer {
+): Uint8Array {
   const r = reply ?? { mode: RefMode.None };
   const body = new ByteWriter(16 + payload.length);
   body.u32(refAlias(subject));
@@ -124,12 +124,12 @@ export interface DeliverFrame {
   sid: number;
   subject: { alias: number; mode: number; inline?: string };
   reply: { alias: number; mode: number; inline?: string };
-  payload: Buffer;
+  payload: Uint8Array;
 }
 
 /** DELIVER (server→client): u32 sid, u32 subjAlias, u32 replyAlias,
  * u8 subjMode, u8 replyMode, u16 reserved + strings per mode + payload. */
-export function decodeDeliver(body: Buffer): DeliverFrame {
+export function decodeDeliver(body: Uint8Array): DeliverFrame {
   const r = new ByteReader(body);
   const sid = r.u32();
   const subjAlias = r.u32();
@@ -154,7 +154,7 @@ export function decodeDeliver(body: Buffer): DeliverFrame {
 // + string serverId.
 // ---------------------------------------------------------------------------
 
-export function decodeHello(body: Buffer): {
+export function decodeHello(body: Uint8Array): {
   protocolVersion: number;
   pingMax: number;
   caps: number;
@@ -187,7 +187,7 @@ export function decodeHello(body: Buffer): {
 // u64 serverTimeMs + string serverId (§3).
 // ---------------------------------------------------------------------------
 
-export function decodeWelcome(body: Buffer): {
+export function decodeWelcome(body: Uint8Array): {
   grantedCaps: number;
   aliasMax: number;
   connId: bigint;
@@ -207,7 +207,7 @@ export function decodeWelcome(body: Buffer): {
 // PING / PONG (both): u64 opaque, echoed unchanged (§7).
 // ---------------------------------------------------------------------------
 
-export function encodePingBody(opaque: bigint): Buffer {
+export function encodePingBody(opaque: bigint): Uint8Array {
   return new ByteWriter(8).u64(opaque).finish();
 }
 

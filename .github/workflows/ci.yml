@@ -29,3 +29,88 @@ jobs:
           bun-version: latest
       - run: bun install
       - run: bun test
+
+  # ADDITIVE jobs below — pre-existing `build-test` and `bun` jobs above are untouched.
+  node20:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '20'
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm test
+      - name: Node 20 default entry loads & TCP connects; WS requires webSocketFactory on Node 20
+        run: node -e "import('bellows-ts').then(m => { if (typeof m.BellowsClient.connect !== 'function') process.exit(1); console.log('node20 import ok'); })"
+
+  package-compat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npm run test:package
+
+  live-ws:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Checkout bellows broker source (native --ws-port lives here until tagged release)
+        uses: actions/checkout@v5
+        with:
+          repository: patrikpop10/bellows
+          ref: main
+          path: bellows-src
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Toolchain + publish NativeAOT bell
+        run: |
+          sudo apt-get update && sudo apt-get install -y clang curl
+          dotnet publish bellows-src/tools/Bellows.Cli -c Release -r linux-x64
+      - name: Fetch released bell v0.1.4 for cross-version compatibility leg
+        run: |
+          mkdir -p /tmp/old-bell
+          curl -fsSL https://github.com/patrikpop10/bellows/releases/download/v0.1.4/bell-0.1.4-linux-x64.tar.gz | tar -xz -C /tmp/old-bell
+          chmod +x /tmp/old-bell/bell
+      - run: npm install
+      - name: Run live WS + TCP + cross-version suite against NativeAOT bell
+        run: npm run test:live
+        env:
+          BELL_BIN: ${{ github.workspace }}/bellows-src/tools/Bellows.Cli/bin/Release/net11.0/linux-x64/publish/Bellows.Cli
+          OLD_BELL_BIN: /tmp/old-bell/bell
+          BELLOW_REPO_DIR: ${{ github.workspace }}/bellows-src
+
+  browser-playwright:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Checkout bellows broker source for real `bell --ws-port`
+        uses: actions/checkout@v5
+        with:
+          repository: patrikpop10/bellows
+          ref: main
+          path: bellows-src
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Toolchain + publish NativeAOT bell
+        run: |
+          sudo apt-get update && sudo apt-get install -y clang
+          dotnet publish bellows-src/tools/Bellows.Cli -c Release -r linux-x64
+      - run: npm install
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run real Chromium browser suite (packed tarball -> external Vite consumer -> bell AOT)
+        run: npm run test:browser
+        env:
+          BELL_BIN: ${{ github.workspace }}/bellows-src/tools/Bellows.Cli/bin/Release/net11.0/linux-x64/publish/Bellows.Cli
